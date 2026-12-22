@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مواعيد مباريات اليوم | Ysscores</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial, sans-serif;background:#0f172a}
+header{
+  background:#111827;
+  color:#fff;
+  padding:12px 15px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  position:sticky;top:0;z-index:10;
+}
+header h1{font-size:18px;color:#facc15}
+header a{
+  background:#facc15;color:#000;
+  padding:7px 14px;border-radius:8px;
+  text-decoration:none;font-weight:bold;font-size:14px;
+}
+iframe{
+  width:100%;
+  height:calc(100vh - 52px);
+  border:none;
+  background:#fff;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚽ مواعيد مباريات اليوم</h1>
+  <a href="https://www.ysscores.com/ar/home" target="_blank">فتح الموقع الأصلي</a>
+</header>
+
+<!-- هنا بنعرض موقع Ysscores جوه موقعك -->
+<iframe src="https://www.ysscores.com/ar/home" allow="fullscreen"></iframe>
+
+</body>
+</html>
