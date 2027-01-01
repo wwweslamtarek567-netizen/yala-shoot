@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>الألعاب | لعبة الدوري المصري</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#0f172a;color:#fff;text-align:center}
+h1{color:#facc15;padding:12px;font-size:22px}
+select,button{width:90%;padding:14px;margin:6px;font-size:18px;font-weight:bold;border-radius:12px;border:none}
+button{background:#facc15;color:#000}
+.back{display:block;color:#facc15;padding:10px;text-decoration:none;font-weight:bold}
+#game{display:none}
+#score{font-size:22px;font-weight:bold;padding:10px}
+canvas{background:#15803d;display:block;margin:auto;touch-action:none;border:4px solid #fff;border-radius:10px;max-width:95vw}
+</style>
+</head>
+<body>
+
+<a class="back" href="index.html">⬅ رجوع للرئيسية</a>
+
+<div id="menu">
+<h1>🎮 لعبة الدوري المصري</h1>
+<p>اختار فريقك</p><select id="team1"></select>
+<p>اختار الخصم</p><select id="team2"></select>
+<button onclick="start()">▶ العب</button>
+</div>
+
+<div id="game">
+<div id="score"></div>
+<canvas id="c" width="360" height="520"></canvas>
+<button onclick="location.reload()">تغيير الفرق</button>
+</div>
+
+<script>
+const clubs=[
+["الأهلي","🔴"],["الزمالك","⚪"],["بيراميدز","🔵"],["المصري","🟢"],
+["سيراميكا كليوباترا","🟠"],["البنك الأهلي","🟠"],["مودرن سبورت","🔴"],
+["طلائع الجيش","🔴"],["إنبي","🔵"],["سموحة","🔵"],["بتروجيت","🔵"],
+["زد","⚫"],["فاركو","🟠"],["الاتحاد السكندري","🟢"],["الإسماعيلي","🟡"],
+["غزل المحلة","🔵"],["المقاولون العرب","🟡"],["وادي دجلة","🟡"],
+["حرس الحدود","🔴"],["الجونة","🟡"],["كهرباء الإسماعيلية","🟡"]
+];
+let s1=document.getElementById('team1'),s2=document.getElementById('team2');
+clubs.forEach((c,i)=>{
+ s1.innerHTML+=`<option value="${i}">${c[1]} ${c[0]}</option>`;
+ s2.innerHTML+=`<option value="${i}">${c[1]} ${c[0]}</option>`;
+});
+s2.value=1;
+
+let cv=document.getElementById('c'),x=cv.getContext('2d');
+let p1,p2,ball,sc1,sc2,name1,name2,run=false;
+
+function start(){
+ if(s1.value==s2.value){alert('اختار فريقين مختلفين');return}
+ name1=clubs[s1.value][0];name2=clubs[s2.value][0];
+ document.getElementById('menu').style.display='none';
+ document.getElementById('game').style.display='block';
+ p1={x:180,y:470,r:28};p2={x:180,y:50,r:28};
+ sc1=sc2=0;reset(1);run=true;loop();
+}
+function reset(d){
+ ball={x:180,y:260,vx:2*d,vy:4*d,r:14};
+ document.getElementById('score').innerText=name2+' '+sc2+' - '+sc1+' '+name1;
+}
+function move(e){
+ let r=cv.getBoundingClientRect();
+ let t=e.touches?e.touches[0]:e;
+ p1.x=(t.clientX-r.left)*(360/r.width);
+ p1.y=(t.clientY-r.top)*(520/r.height);
+ p1.x=Math.max(28,Math.min(332,p1.x));
+ p1.y=Math.max(290,Math.min(492,p1.y));
+}
+cv.addEventListener('touchmove',e=>{e.preventDefault();move(e)},{passive:false});
+cv.addEventListener('mousemove',move);
+
+function hit(p){
+ let dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy);
+ if(d<ball.r+p.r){ball.vx=dx/d*6;ball.vy=dy/d*6}
+}
+function loop(){
+ if(!run)return;
+ p2.x+=(ball.x-p2.x)*0.07;
+ p2.x=Math.max(28,Math.min(332,p2.x));
+ ball.x+=ball.vx;ball.y+=ball.vy;
+ if(ball.x<14||ball.x>346)ball.vx*=-1;
+ hit(p1);hit(p2);
+ if(ball.y<0){
+   if(ball.x>130&&ball.x<230){sc1++;check();reset(-1)}
+   else ball.vy*=-1;
+ }
+ if(ball.y>520){
+   if(ball.x>130&&ball.x<230){sc2++;check();reset(1)}
+   else ball.vy*=-1;
+ }
+ draw();requestAnimationFrame(loop);
+}
+function check(){
+ document.getElementById('score').innerText=name2+' '+sc2+' - '+sc1+' '+name1;
+ if(sc1==5||sc2==5){
+  run=false;
+  alert('انتهت المباراة\n'+name1+' '+sc1+' - '+sc2+' '+name2);
+ }
+}
+function draw(){
+ x.clearRect(0,0,360,520);
+ x.strokeStyle='#fff';x.lineWidth=3;
+ x.beginPath();x.moveTo(0,260);x.lineTo(360,260);x.stroke();
+ x.beginPath();x.arc(180,260,55,0,7);x.stroke();
+ x.fillStyle='#fff';x.fillRect(130,0,100,8);x.fillRect(130,512,100,8);
+ x.font='bold 16px Arial';x.textAlign='center';
+ x.fillText(name2,180,25);x.fillText(name1,180,510);
+ [[p2,'#ffffff'],[p1,'#dc2626']].forEach(a=>{
+  x.beginPath();x.arc(a[0].x,a[0].y,a[0].r,0,7);
+  x.fillStyle=a[1];x.fill();x.stroke();
+ });
+ x.beginPath();x.arc(ball.x,ball.y,ball.r,0,7);
+ x.fillStyle='#fff';x.fill();x.stroke();
+}
+</script>
+</body>
+</html>
