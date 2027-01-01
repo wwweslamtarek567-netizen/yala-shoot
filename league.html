@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>لعبة الدوري المصري</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#020617;color:#fff;text-align:center;min-height:100vh}
+.back{display:block;color:#facc15;padding:12px;text-decoration:none;font-weight:bold}
+h1{color:#facc15;font-size:26px;margin:10px}
+.card{background:#111827;margin:15px;padding:20px;border-radius:20px;border:1px solid #334155}
+select,button{width:100%;padding:15px;margin:7px 0;font-size:18px;font-weight:bold;border-radius:12px;border:none}
+button{background:linear-gradient(#fde047,#eab308);color:#000;cursor:pointer}
+#game{display:none;padding:8px}
+#board{display:flex;justify-content:space-between;align-items:center;background:#111827;
+border:2px solid #facc15;border-radius:15px;padding:10px;margin:0 auto 8px;max-width:380px}
+.team{width:38%;font-weight:bold;font-size:15px}
+.score{font-size:30px;color:#facc15;font-weight:bold}
+#time{font-size:14px;color:#cbd5e1}
+canvas{display:block;margin:auto;touch-action:none;border-radius:18px;
+box-shadow:0 10px 30px #000;max-width:96vw}
+.small{max-width:380px;margin:8px auto}
+</style>
+</head>
+<body>
+<a class="back" href="games.html">⬅ رجوع للألعاب</a>
+
+<div id="menu">
+<h1>🏆 لعبة الدوري المصري</h1>
+<div class="card">
+<p>🔴 فريقك</p><select id="team1"></select>
+<p>⚪ الخصم</p><select id="team2"></select>
+<p>🎚️ المستوى</p>
+<select id="level">
+<option value="0.045">سهل</option>
+<option value="0.07" selected>متوسط</option>
+<option value="0.1">صعب</option>
+</select>
+<button onclick="start()">▶ ابدأ المباراة</button>
+<p style="color:#94a3b8;font-size:14px">حرك المضرب بصوبعك، المباراة 90 ثانية</p>
+</div>
+</div>
+
+<div id="game">
+<div id="board">
+<div class="team" id="n2"></div>
+<div><div class="score" id="score">0 - 0</div><div id="time">01:30</div></div>
+<div class="team" id="n1"></div>
+</div>
+<canvas id="c" width="360" height="500"></canvas>
+<button class="small" onclick="location.reload()">🔄 مباراة جديدة</button>
+</div>
+
+<script>
+const clubs=[
+["الأهلي","#dc2626"],["الزمالك","#ffffff"],["بيراميدز","#2563eb"],["المصري","#16a34a"],
+["سيراميكا","#f97316"],["البنك الأهلي","#f97316"],["مودرن سبورت","#991b1b"],
+["طلائع الجيش","#b91c1c"],["إنبي","#1d4ed8"],["سموحة","#38bdf8"],["بتروجيت","#1e40af"],
+["زد","#111827"],["فاركو","#ea580c"],["الاتحاد","#15803d"],["الإسماعيلي","#facc15"],
+["غزل المحلة","#60a5fa"],["المقاولون","#eab308"],["وادي دجلة","#fde047"],
+["حرس الحدود","#ef4444"],["الجونة","#facc15"],["كهرباء الإسماعيلية","#f59e0b"]
+];
+let s1=team1,s2=team2;
+clubs.forEach((c,i)=>{
+ s1.innerHTML+=`<option value="${i}">⚽ ${c[0]}</option>`;
+ s2.innerHTML+=`<option value="${i}">⚽ ${c[0]}</option>`;
+});
+s2.value=1;
+
+let cv=c,x=cv.getContext('2d'),p1,p2,ball,sc1,sc2,t1,t2,run,secs,speed,timer;
+
+function start(){
+ if(s1.value==s2.value)return alert('اختار فريقين مختلفين');
+ t1=clubs[s1.value];t2=clubs[s2.value];speed=+level.value;
+ menu.style.display='none';game.style.display='block';
+ n1.textContent=t1[0];n2.textContent=t2[0];
+ p1={x:180,y:440,r:26};p2={x:180,y:60,r:26};
+ sc1=sc2=0;secs=90;run=true;reset(1);drawScore();
+ clearInterval(timer);
+ timer=setInterval(()=>{
+   secs--;drawScore();
+   if(secs<=0)finish();
+ },1000);
+ loop();
+}
+function drawScore(){
+ score.textContent=sc2+' - '+sc1;
+ time.textContent='⏱ '+String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0');
+}
+function reset(d){ball={x:180,y:250,vx:2*d,vy:4.5*d,r:13}}
+function finish(){
+ run=false;clearInterval(timer);
+ let msg=sc1>sc2?'🏆 فزت!':sc1<sc2?'خسرت، حاول تاني':'🤝 تعادل';
+ setTimeout(()=>alert(msg+'\n'+t1[0]+' '+sc1+' - '+sc2+' '+t2[0]),100);
+}
+function move(e){
+ let r=cv.getBoundingClientRect(),t=e.touches?e.touches[0]:e;
+ p1.x=(t.clientX-r.left)*360/r.width;
+ p1.y=(t.clientY-r.top)*500/r.height;
+ p1.x=Math.max(26,Math.min(334,p1.x));
+ p1.y=Math.max(276,Math.min(474,p1.y));
+}
+cv.addEventListener('touchmove',e=>{e.preventDefault();move(e)},{passive:false});
+cv.addEventListener('mousemove',move);
+
+function hit(p){
+ let dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy);
+ if(d<ball.r+p.r&&d>0){ball.vx=dx/d*7;ball.vy=dy/d*7}
+}
+function loop(){
+ if(!run)return;
+ p2.x+=(ball.x-p2.x)*speed;
+ p2.y=60+Math.max(0,Math.min(70,(ball.y-60)*0.15));
+ p2.x=Math.max(26,Math.min(334,p2.x));
+ ball.x+=ball.vx;ball.y+=ball.vy;
+ if(ball.x<13||ball.x>347)ball.vx*=-1;
+ hit(p1);hit(p2);
+ if(ball.y<13){
+   if(ball.x>125&&ball.x<235){sc1++;drawScore();reset(-1)}
+   else{ball.y=13;ball.vy=Math.abs(ball.vy)}
+ }
+ if(ball.y>487){
+   if(ball.x>125&&ball.x<235){sc2++;drawScore();reset(1)}
+   else{ball.y=487;ball.vy=-Math.abs(ball.vy)}
+ }
+ draw();requestAnimationFrame(loop);
+}
+function paddle(p,color){
+ x.shadowColor='#000';x.shadowBlur=10;
+ x.beginPath();x.arc(p.x,p.y,p.r,0,Math.PI*2);
+ x.fillStyle=color;x.fill();
+ x.shadowBlur=0;x.lineWidth=4;x.strokeStyle='#facc15';x.stroke();
+ x.beginPath();x.arc(p.x,p.y,11,0,Math.PI*2);
+ x.fillStyle='#111827';x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
+}
+function draw(){
+ for(let i=0;i<10;i++){
+   x.fillStyle=i%2?'#15803d':'#16a34a';
+   x.fillRect(0,i*50,360,50);
+ }
+ x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=3;
+ x.strokeRect(8,8,344,484);
+ x.beginPath();x.moveTo(8,250);x.lineTo(352,250);x.stroke();
+ x.beginPath();x.arc(180,250,52,0,Math.PI*2);x.stroke();
+ x.strokeRect(95,8,170,65);x.strokeRect(95,427,170,65);
+ x.fillStyle='#fff';x.fillRect(125,0,110,10);x.fillRect(125,490,110,10);
+ paddle(p2,t2[1]);paddle(p1,t1[1]);
+ x.shadowColor='#000';x.shadowBlur=8;
+ x.beginPath();x.arc(ball.x,ball.y,ball.r,0,Math.PI*2);
+ x.fillStyle='#fff';x.fill();x.shadowBlur=0;
+ x.strokeStyle='#111';x.lineWidth=2;x.stroke();
+ x.beginPath();x.arc(ball.x,ball.y,5,0,Math.PI*2);
+ x.fillStyle='#111';x.fill();
+}
+</script>
+</body>
+</html>
